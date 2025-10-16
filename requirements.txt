@@ -1,0 +1,12 @@
+# For the web server
+fastapi
+uvicorn
+
+# For the database
+sqlalchemy
+
+# For environment variables
+python-dotenv
+
+# For making API calls to an LLM
+requests
