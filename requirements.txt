@@ -10,3 +10,4 @@ python-dotenv
 
 # For making API calls to an LLM
 requests
+#Python library for Gemini

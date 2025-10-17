@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Support Bot</title>
+    <style>
+        /* Basic Styling for the Chat */
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; }
+        .chat-container { max-width: 600px; margin: 30px auto; border: 1px solid #ccc; border-radius: 8px; display: flex; flex-direction: column; height: 80vh; background-color: #fff; }
+        .chat-box { flex-grow: 1; padding: 20px; overflow-y: auto; border-bottom: 1px solid #ccc; }
+        .message { margin-bottom: 15px; padding: 10px; border-radius: 20px; max-width: 80%; }
+        .user-message { background-color: #007bff; color: white; margin-left: auto; border-bottom-right-radius: 5px; }
+        .bot-message { background-color: #e9e9eb; color: black; margin-right: auto; border-bottom-left-radius: 5px; }
+        .input-area { display: flex; padding: 10px; }
+        #userInput { flex-grow: 1; border: 1px solid #ccc; border-radius: 20px; padding: 10px; }
+        #sendBtn { background-color: #007bff; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; margin-left: 10px; cursor: pointer; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="chat-box" id="chatBox">
+            <div class="message bot-message">Hi! How can I help you today?</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Type your message...">
+            <button id="sendBtn">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript to make the chat work
+        const chatBox = document.getElementById('chatBox');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        let sessionId = null;
+
+        // --- 1. Start a new session when the page loads ---
+        async function startSession() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/chat/start', { method: 'POST' });
+                const data = await response.json();
+                sessionId = data.session_id;
+                console.log('Session started:', sessionId);
+            } catch (error) {
+                console.error('Failed to start session:', error);
+                addMessage('Error: Could not connect to the bot.', 'bot-message');
+            }
+        }
+
+        // --- 2. Function to add a message to the chat window ---
+        function addMessage(text, type) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${type}`;
+            messageElement.textContent = text;
+            chatBox.appendChild(messageElement);
+            chatBox.scrollTop = chatBox.scrollHeight; // Auto-scroll to the bottom
+        }
+
+        // --- 3. Function to handle sending a message ---
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (text === '' || !sessionId) return;
+
+            // Display user's message immediately
+            addMessage(text, 'user-message');
+            userInput.value = '';
+
+            try {
+                // Send message to the backend
+                const response = await fetch(`http://127.0.0.1:8000/chat/${sessionId}/message`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                if (!response.ok) { // Check for the 404 error here
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                // Display bot's response
+                addMessage(data.bot_response, 'bot-message');
+
+            } catch (error) {
+                console.error('Failed to send message:', error);
+                addMessage('Sorry, something went wrong.', 'bot-message');
+            }
+        }
+
+        // --- 4. Event Listeners ---
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // --- Start the session when the script loads ---
+        startSession();
+    </script>
+
+</body>
+</html>
